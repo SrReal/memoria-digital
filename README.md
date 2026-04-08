@@ -2,7 +2,7 @@
 
 **Memoria** es una aplicación full-stack diseñada para organizar y proteger tu información vital (contraseñas, accesos bancarios, notas personales, etc.) de manera que tus seres queridos puedan acceder a ella en el futuro. Es una herramienta de "legado digital" privada, segura y fácil de usar.
 
-![Memoria Preview](./preview.png)
+![Memoria Preview](./preview.jpeg)
 
 ## ✨ Funcionalidades
 
