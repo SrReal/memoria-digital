@@ -1,102 +1,102 @@
-# Memoria - Gestor de Legado Digital 🛡️
+# Memory - Digital Legacy Manager 🛡️
 
-**Memoria** es una aplicación full-stack diseñada para organizar y proteger tu información vital (contraseñas, accesos bancarios, notas personales, rutas de carpetas, etc.) de manera que tus seres queridos puedan acceder a ella en el futuro. Es una herramienta de "legado digital" privada, segura y fácil de usar.
+**Memory** is a full-stack application designed to organize and protect your vital information (passwords, bank accesses, personal notes, folder paths, etc.) so that your loved ones can access it in the future. It is a private, secure, and easy-to-use "digital legacy" tool.
 
-![Memoria Preview](./preview.jpeg)
+![Memory Preview](./preview.jpeg)
 
-## ✨ Funcionalidades
+## ✨ Features
 
-- 🔒 **Privacidad Total**: Los datos se guardan localmente en una base de datos SQLite. Nada sale de tu servidor a menos que tú lo decidas.
-- 🤖 **Asistente de IA flexible**: Chat integrado con historial de conversación que puede funcionar con Ollama (local) o Groq (nube), seleccionable mediante variables de entorno.
-- 🖨️ **Modo Impresión Elegante**: Exporta un documento compacto con bloques por entrada, ideal para imprimir o guardar en PDF.
-- 🗺️ **Campo de Ruta**: Añade enlaces o directorios críticos asociados a cada entrada, mostrándolos tanto en el dashboard como en la impresión.
-- 🗒️ **Nota de Legado Global**: Redacta un mensaje general que se guarda y aparece al inicio del documento impreso e incluyendo en exportaciones/importaciones.
-- 🎨 **Personalización**: Asigna iconos y colores específicos a cada entrada para una organización visual rápida.
-- 📂 **Categorización**: Organiza tus datos por Bancos, Redes Sociales, Dispositivos, Suscripciones, Notas Personales u Otros.
-- 📥 **Exportar/Importar**: Realiza copias de seguridad en formato JSON (incluye entradas y nota global).
-- 🇪🇸 **Interfaz en Español**: Diseñada específicamente para usuarios hispanohablantes.
+- 🔒 **Total Privacy**: Data is stored locally in a SQLite database. Nothing leaves your server unless you decide so.
+- 🤖 **Flexible AI Assistant**: Integrated chat with conversation history that can work with Ollama (local) or Groq (cloud), selectable via environment variables.
+- 🌎 **Multilanguage Support**: Full interface and AI support for both **English** and **Spanish**, switchable with a simple toggle in the header.
+- 🖨️ **Elegant Print Mode**: Export a compact document with entry blocks, ideal for printing or saving as PDF.
+- 🗺️ **Path Field**: Add critical links or directories associated with each entry, showing them in both the dashboard and the print view.
+- 🗒️ **Global Legacy Note**: Draft a general message that is saved and appears at the beginning of the printed document, also included in exports/imports.
+- 🎨 **Customization**: Assign specific icons and colors to each entry for quick visual organization.
+- 📂 **Categorization**: Organize your data by Banks, Social Media, Devices, Subscriptions, Personal Notes, or Others.
+- 📥 **Export/Import**: Backup your data in JSON format (includes entries and global note).
 
-## 🚀 Tecnologías
+## 🚀 Technologies
 
 - **Frontend**: React 19, Vite, Tailwind CSS, Lucide React, Motion.
 - **Backend**: Node.js, Express.
-- **Base de Datos**: SQLite (vía `better-sqlite3`).
-- **IA**: Integración con Ollama (modelos locales), Groq (modelos en la nube) o cualquier motor compatible con las variables de entorno configuradas.
+- **Database**: SQLite (via `better-sqlite3`).
+- **AI**: Integration with Ollama (local models), Groq (cloud models), or any engine compatible with the configured environment variables.
 
-## 🛠️ Instalación y Configuración
+## 🛠️ Installation and Setup
 
-### Requisitos Previos
+### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 o superior).
-- OPCIONAL: claves o endpoints para el motor de IA que prefieras (Ollama local o Groq).
+- [Node.js](https://nodejs.org/) (v18 or higher).
+- OPTIONAL: API keys or endpoints for your preferred AI engine (local Ollama or Groq).
 
-### Pasos para la Instalación
+### Installation Steps
 
-1. **Clonar el repositorio**:
+1. **Clone the repository**:
 
    ```bash
    git clone https://github.com/SrReal/memoria-digital.git
    cd memoria
    ```
 
-2. **Instalar dependencias**:
+2. **Install dependencies**:
 
    ```bash
    npm install
    ```
 
-3. **Configurar variables de entorno**: Crea un archivo `.env` en la raíz del proyecto (puedes guiarte por `.env.example`) con los valores que necesites:
+3. **Configure environment variables**: Create a `.env` file in the project root (you can use `.env.example` as a guide) with the values you need:
 
    ```env
-   # Ejemplo usando Ollama local (por defecto)
+   # Example using local Ollama (default)
    OLLAMA_API="http://localhost:11434"
    MODELO="gemma4:31b-cloud"
    MODELO_API="ollama"
 
-   # Ejemplo usando Groq
-   GROQ_API_KEY="tu_clave_de_api"
+   # Example using Groq
+   GROQ_API_KEY="your_api_key"
    MODELO="llama-3.3-70b-versatile"
    MODELO_API="groq"
 
-   # Puerto del servidor Express
+   # Express server port
    PORT=3101
    ```
 
-4. **Iniciar la aplicación**:
+4. **Start the application**:
 
    ```bash
    npm run dev
    ```
 
-   La aplicación estará disponible en `http://localhost:3101` (o el puerto que definas en `.env`).
+   The application will be available at `http://localhost:3101` (or the port defined in `.env`).
 
-5. **(Opcional) Prepara la base de datos existente**:
+5. **(Optional) Prepare existing database**:
 
-   - La aplicación crea y migra automáticamente el archivo `vault.db`.
-   - Si importas un respaldo JSON, se restaurarán las entradas y la nota de legado global.
+   - The application automatically creates and migrates the `vault.db` file.
+   - If you import a JSON backup, entries and the global legacy note will be restored.
 
-## 📦 Despliegue
+## 📦 Deployment
 
-Para generar la versión de producción:
+To generate the production version:
 
 ```bash
 npm run build
 npm start
 ```
 
-También puedes desplegarlo en un servidor doméstico o VPS. Asegúrate de proteger el acceso físico o de red al equipo, ya que la información es altamente sensible.
+You can also deploy it on a home server or VPS. Make sure to protect physical or network access to the machine, as the information is highly sensitive.
 
-## 🔐 Nota sobre Seguridad y Privacidad
+## 🔐 Note on Security and Privacy
 
-Memoria ha sido diseñada bajo el principio de **soberanía de datos**:
+Memory has been designed under the principle of **data sovereignty**:
 
-- La base de datos `vault.db` se crea localmente en la carpeta del proyecto.
-- El asistente de IA recibe el contexto de tus entradas para responder preguntas, pero no almacena tus datos permanentemente en servicios externos. Revisa los términos del proveedor de IA que utilices.
-- **Recomendación**: Si vas a usar esto de forma seria, asegúrate de proteger el acceso a la máquina donde se ejecuta o cifrar el disco duro.
+- The `vault.db` database is created locally in the project folder.
+- The AI assistant receives the context of your entries to answer questions but does not permanently store your data in external services. Review the terms of the AI provider you use.
+- **Recommendation**: If you are going to use this seriously, make sure to protect access to the machine where it runs or encrypt the hard drive.
 
-## 📄 Licencia
+## 📄 License
 
-Este proyecto es de código abierto. Siéntete libre de usarlo, modificarlo y compartirlo para ayudar a otros a asegurar su legado digital.
+This project is open source. Feel free to use, modify, and share it to help others secure their digital legacy.
 
 ---
-Creado con ❤️ para asegurar que lo importante nunca se olvide.
+Created with ❤️ to ensure that what's important is never forgotten.

@@ -214,10 +214,11 @@ async function startServer() {
 
   // AI Chat Route
   app.post("/api/chat", async (req, res) => {
-    const { message, context, sessionId } = req.body as {
+    const { message, context, sessionId, language } = req.body as {
       message: string;
       context?: string;
       sessionId?: string;
+      language?: "es" | "en";
     };
 
     if (!sessionId || typeof sessionId !== "string") {
@@ -225,19 +226,26 @@ async function startServer() {
     }
 
     try {
-      const systemPrompt = `Eres un asistente experto en el proyecto "Memoria", un gestor de legado digital. Tu objetivo es ayudar al usuario a entender cómo usar la app o resolver dudas sobre sus accesos guardados. Debes responder siempre en español, con tono amable, empático y profesional. Evita revelar contraseñas directamente salvo petición explícita presente en el contexto y recuerda que los datos son locales y seguros.`;
+      const isEnglish = language === "en";
+      const systemPrompt = isEnglish
+        ? `You are an expert assistant for the "Memory" project, a digital legacy manager. Your goal is to help the user understand how to use the app or resolve doubts about their saved accesses. You must always respond in English, with a kind, empathetic, and professional tone. Avoid revealing passwords directly unless there is an explicit request in the context and remember that the data is local and secure.`
+        : `Eres un asistente experto en el proyecto "Memoria", un gestor de legado digital. Tu objetivo es ayudar al usuario a entender cómo usar la app o resolver dudas sobre sus accesos guardados. Debes responder siempre en español, con tono amable, empático y profesional. Evita revelar contraseñas directamente salvo petición explícita presente en el contexto y recuerda que los datos son locales y seguros.`;
 
       const turns = chatSessions.get(sessionId) ?? [];
-      const contextPrompt = context || "No hay entradas guardadas todavía.";
+      const contextPrompt = context || (isEnglish ? "No saved entries yet." : "No hay entradas guardadas todavía.");
 
       const historyStr = turns
         .map((turn) => {
-          const prefix = turn.role === "assistant" ? "Asistente" : turn.role === "user" ? "Usuario" : "Sistema";
+          const prefix = isEnglish 
+            ? (turn.role === "assistant" ? "Assistant" : turn.role === "user" ? "User" : "System")
+            : (turn.role === "assistant" ? "Asistente" : turn.role === "user" ? "Usuario" : "Sistema");
           return `${prefix}: ${turn.text}`;
         })
         .join("\n");
 
-      const userPrompt = `CONTEXTO DEL USUARIO (Entradas guardadas):\n${contextPrompt}\n\nHISTORIAL DE CONVERSACIÓN:\n${historyStr || "(sin historial previo)"}\n\nPREGUNTA DEL USUARIO: ${message}`;
+      const userPrompt = isEnglish
+        ? `USER CONTEXT (Saved entries):\n${contextPrompt}\n\nCONVERSATION HISTORY:\n${historyStr || "(no previous history)"}\n\nUSER QUESTION: ${message}`
+        : `CONTEXTO DEL USUARIO (Entradas guardadas):\n${contextPrompt}\n\nHISTORIAL DE CONVERSACIÓN:\n${historyStr || "(sin historial previo)"}\n\nPREGUNTA DEL USUARIO: ${message}`;
 
       const text = await generateAiResponse({ system: systemPrompt, user: userPrompt });
 

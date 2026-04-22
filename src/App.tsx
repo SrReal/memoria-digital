@@ -30,8 +30,18 @@ import {
   CATEGORIES, 
   ICON_MAP 
 } from './types';
+import { translations, Language } from './i18n';
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    if (typeof window !== 'undefined') {
+      return (localStorage.getItem('memoria-lang') as Language) || 'es';
+    }
+    return 'es';
+  });
+
+  const t = translations[language];
+
   const [entries, setEntries] = useState<LegacyEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -98,6 +108,12 @@ export default function App() {
       }
     }
   }, []);
+
+  const toggleLanguage = () => {
+    const newLang = language === 'es' ? 'en' : 'es';
+    setLanguage(newLang);
+    localStorage.setItem('memoria-lang', newLang);
+  };
 
   const fetchEntries = async () => {
     try {
@@ -216,7 +232,7 @@ export default function App() {
   };
 
   const deleteEntry = async (id: string) => {
-    if (confirm('¿Estás seguro de que quieres eliminar esta entrada?')) {
+    if (confirm(t.confirmDelete)) {
       try {
         await fetch(`/api/entries/${id}`, { method: 'DELETE' });
         fetchEntries();
@@ -275,10 +291,10 @@ export default function App() {
           setLegacyNoteDraft(parsed.legacyNote);
         }
         fetchEntries();
-        alert('Datos importados correctamente');
+        alert(t.importSuccess);
       } catch (err) {
         console.error('Error al importar:', err);
-        alert('Error al importar el archivo. Asegúrate de que sea un JSON válido de Memoria.');
+        alert(t.importError);
       }
     };
     reader.readAsText(file);
@@ -292,7 +308,7 @@ export default function App() {
 
     if (!sessionId) {
       console.error('Chat session sin sessionId');
-      setChatMessages(prev => [...prev, { role: 'ai', text: 'No se pudo iniciar la sesión del chat. Recarga la página e inténtalo de nuevo.' }]);
+      setChatMessages(prev => [...prev, { role: 'ai', text: t.chatSessionError }]);
       return;
     }
 
@@ -307,7 +323,7 @@ export default function App() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, context, sessionId })
+        body: JSON.stringify({ message: userMsg, context, sessionId, language })
       });
       const data = await res.json();
 
@@ -324,7 +340,7 @@ export default function App() {
       }
     } catch (err) {
       console.error('Error AI:', err);
-      setChatMessages(prev => [...prev, { role: 'ai', text: 'Hubo un error al conectar con la IA. Por favor, inténtalo de nuevo.' }]);
+      setChatMessages(prev => [...prev, { role: 'ai', text: t.chatError }]);
     } finally {
       setIsAiLoading(false);
     }
@@ -368,30 +384,44 @@ export default function App() {
                 <img src="/icon.png" alt="Memoria" className="w-10 h-10" />
               </div>
               <div>
-                <h1 className="text-lg font-bold tracking-tight">Memoria</h1>
-                <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">Gestor de Legado Digital</p>
+                <h1 className="text-lg font-bold tracking-tight">{t.title}</h1>
+                <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">{t.subtitle}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 mr-2">
+                <span className={cn("text-xs font-bold", language === 'es' ? "text-zinc-900" : "text-zinc-400")}>ES</span>
+                <button 
+                  onClick={toggleLanguage}
+                  className="w-10 h-5 bg-zinc-200 rounded-full relative transition-colors duration-200 focus:outline-none"
+                >
+                  <div className={cn(
+                    "absolute top-1 left-1 w-3 h-3 rounded-full bg-white transition-transform duration-200",
+                    language === 'en' ? "translate-x-5 bg-zinc-900" : "bg-zinc-600"
+                  )} />
+                </button>
+                <span className={cn("text-xs font-bold", language === 'en' ? "text-zinc-900" : "text-zinc-400")}>EN</span>
+              </div>
+
               <button 
                 onClick={() => {
                   window.scrollTo(0,0);
                   setTimeout(() => window.print(), 100);
                 }} 
                 className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-lg transition-colors" 
-                title="Imprimir Legado"
+                title={t.printLegacy}
               >
                 <Printer className="w-5 h-5" />
               </button>
               <button 
                 onClick={exportData} 
                 className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-lg transition-colors" 
-                title="Exportar JSON"
+                title={t.exportJson}
               >
                 <Download className="w-5 h-5" />
               </button>
-              <label className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer" title="Importar JSON">
+              <label className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer" title={t.importJson}>
                 <Upload className="w-5 h-5" />
                 <input type="file" accept=".json" onChange={importData} className="hidden" />
               </label>
@@ -401,7 +431,7 @@ export default function App() {
                 className="bg-zinc-900 text-white px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-2 hover:bg-zinc-800 transition-colors shadow-sm"
               >
                 <Plus className="w-4 h-4" />
-                Nueva Entrada
+                {t.newEntry}
               </button>
             </div>
           </div>
@@ -409,24 +439,26 @@ export default function App() {
 
         <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-zinc-900 mb-2">Tu Legado Digital</h2>
+            <h2 className="text-3xl font-bold text-zinc-900 mb-2">{language === 'es' ? 'Tu Legado Digital' : 'Your Digital Legacy'}</h2>
             <p className="text-zinc-500 max-w-2xl">
-              Organiza tu información vital. Los datos se guardan de forma segura en una base de datos local (SQLite).
+              {language === 'es' 
+                ? 'Organiza tu información vital. Los datos se guardan de forma segura en una base de datos local (SQLite).'
+                : 'Organize your vital information. Data is stored securely in a local database (SQLite).'}
             </p>
           </div>
 
           <div className="mb-10 bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm">
             <div className="flex items-start justify-between gap-4 mb-4">
               <div>
-                <h3 className="text-lg font-semibold text-zinc-900">Nota de contexto para impresión</h3>
-                <p className="text-sm text-zinc-500">Esta información aparecerá al inicio del documento impreso.</p>
+                <h3 className="text-lg font-semibold text-zinc-900">{t.legacyNoteTitle}</h3>
+                <p className="text-sm text-zinc-500">{t.legacyNoteDesc}</p>
               </div>
             </div>
             <textarea
               rows={4}
               value={legacyNoteDraft}
               onChange={(e) => setLegacyNoteDraft(e.target.value)}
-              placeholder="Describe instrucciones generales, contactos, o cualquier contexto importante para tus seres queridos."
+              placeholder={t.legacyNotePlaceholder}
               className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-zinc-900 resize-y"
             />
             <div className="flex justify-end mt-4">
@@ -436,7 +468,7 @@ export default function App() {
                 disabled={isLegacySaving}
                 className="px-5 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 disabled:opacity-60"
               >
-                {isLegacySaving ? 'Guardando…' : 'Guardar nota'}
+                {isLegacySaving ? t.saving : t.saveNote}
               </button>
             </div>
           </div>
@@ -446,7 +478,7 @@ export default function App() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
               <input 
                 type="text" 
-                placeholder="Buscar en la bóveda..."
+                placeholder={t.searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-white border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all"
@@ -460,7 +492,7 @@ export default function App() {
                   activeCategory === 'Todos' ? "bg-zinc-900 text-white shadow-md" : "bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300"
                 )}
               >
-                Todos
+                {t.all}
               </button>
               {CATEGORIES.map(cat => (
                 <button 
@@ -471,7 +503,7 @@ export default function App() {
                     activeCategory === cat ? "bg-zinc-900 text-white shadow-md" : "bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300"
                   )}
                 >
-                  {cat}
+                  {t.categories[cat as keyof typeof t.categories] || cat}
                 </button>
               ))}
             </div>
@@ -533,7 +565,9 @@ export default function App() {
                       </div>
 
                       <div className="space-y-1 mb-4">
-                        <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{entry.category}</p>
+                        <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                          {t.categories[entry.category as keyof typeof t.categories] || entry.category}
+                        </p>
                         <h3 className="text-lg font-bold text-zinc-900 truncate">{entry.title}</h3>
                       </div>
 
@@ -559,7 +593,7 @@ export default function App() {
                         )}
                         {entry.route && (
                           <div className="pt-3 border-t border-zinc-100">
-                            <p className="text-xs uppercase text-zinc-400 font-semibold mb-1">Ruta</p>
+                            <p className="text-xs uppercase text-zinc-400 font-semibold mb-1">{t.route}</p>
                             <div className="text-sm text-zinc-600 break-all">
                               {isRouteLink ? (
                                 <a
@@ -578,7 +612,7 @@ export default function App() {
                         )}
                         {entry.notes && (
                           <div className="pt-3 border-t border-zinc-100">
-                            <p className="text-xs uppercase text-zinc-400 font-semibold mb-1">Notas</p>
+                            <p className="text-xs uppercase text-zinc-400 font-semibold mb-1">{t.notes}</p>
                             <p className="text-xs text-zinc-500 italic">
                               “{noteFirstLine}{noteHasMore ? '…' : ''}”
                             </p>
@@ -593,10 +627,10 @@ export default function App() {
           ) : (
             <div className="flex flex-col items-center justify-center py-20 bg-white border-2 border-dashed border-zinc-200 rounded-3xl">
               <Shield className="text-zinc-200 w-12 h-12 mb-4" />
-              <h3 className="text-lg font-bold text-zinc-900">No hay entradas</h3>
-              <p className="text-zinc-500 mb-6">Empieza a añadir tu información importante.</p>
+              <h3 className="text-lg font-bold text-zinc-900">{t.noEntries}</h3>
+              <p className="text-zinc-500 mb-6">{t.noEntriesDesc}</p>
               <button onClick={() => setIsFormOpen(true)} className="bg-zinc-900 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-zinc-800 transition-all">
-                Añadir Primera Entrada
+                {t.addFirstEntry}
               </button>
             </div>
           )}
@@ -616,7 +650,7 @@ export default function App() {
               <div className="p-4 bg-zinc-900 text-white flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-amber-400" />
-                  <span className="font-bold">Asistente Memoria</span>
+                  <span className="font-bold">{t.aiAssistant}</span>
                 </div>
                 <button onClick={() => setIsChatOpen(false)}><X className="w-5 h-5" /></button>
               </div>
@@ -625,7 +659,7 @@ export default function App() {
                 {chatMessages.length === 0 && (
                   <div className="text-center py-10 text-zinc-400">
                     <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-20" />
-                    <p className="text-sm">¿En qué puedo ayudarte hoy?</p>
+                    <p className="text-sm">{t.chatWelcome}</p>
                   </div>
                 )}
                 {chatMessages.map((msg, i) => (
@@ -654,7 +688,7 @@ export default function App() {
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                  placeholder="Escribe tu duda..."
+                  placeholder={t.chatPlaceholder}
                   className="flex-1 bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-zinc-900"
                 />
                 <button 
@@ -689,22 +723,22 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-emerald-600 border border-emerald-200 rounded-xl bg-emerald-50/60 hover:bg-emerald-100 transition-colors"
                 >
                   <Save className="w-4 h-4" />
-                  Guardar
+                  {t.save}
                 </button>
-                <h2 className="text-xl font-bold flex-1 text-center">{editingEntry ? 'Editar Entrada' : 'Nueva Entrada'}</h2>
+                <h2 className="text-xl font-bold flex-1 text-center">{editingEntry ? t.editEntry : t.newEntry}</h2>
                 <button onClick={closeForm} className="p-2 hover:bg-zinc-100 rounded-full transition-colors"><X className="w-5 h-5" /></button>
               </div>
 
               <form id="entry-form" onSubmit={handleSave} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Categoría</label>
+                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.category}</label>
                     <select value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value as Category})} className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 focus:outline-none focus:border-zinc-900">
-                      {CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                      {CATEGORIES.map(cat => <option key={cat} value={cat}>{t.categories[cat as keyof typeof t.categories] || cat}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2 relative">
-                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Icono</label>
+                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.icon}</label>
                     <button type="button" onClick={() => setIsIconDropdownOpen(!isIconDropdownOpen)} className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         {(() => { const Icon = ICON_MAP[formData.iconName || 'Lock'] || Lock; return <Icon className={cn("w-5 h-5", formData.iconColor)} />; })()}
@@ -723,7 +757,7 @@ export default function App() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Color del Icono</label>
+                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.color}</label>
                   <div className="flex gap-3 flex-wrap">
                     {ICON_COLORS.map(color => (
                       <button key={color.value} type="button" onClick={() => setFormData({...formData, iconColor: color.value})} className={cn("w-8 h-8 rounded-full flex items-center justify-center border-2", formData.iconColor === color.value ? "border-zinc-900 scale-110" : "border-transparent")}>
@@ -734,34 +768,34 @@ export default function App() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Título</label>
+                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.entryTitle}</label>
                   <input type="text" required value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 focus:outline-none focus:border-zinc-900" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Usuario</label>
+                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.username}</label>
                     <input type="text" value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})} className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 focus:outline-none focus:border-zinc-900" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Contraseña</label>
+                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.password}</label>
                     <input type="text" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 focus:outline-none focus:border-zinc-900" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Ruta</label>
+                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.route}</label>
                   <input
                     type="text"
                     value={formData.route || ''}
                     onChange={(e) => setFormData({...formData, route: e.target.value})}
-                    placeholder="Ej. C:\\Documentos\\Seguros o https://..."
+                    placeholder={t.routePlaceholder}
                     className="w-full h-11 bg-zinc-50 border border-zinc-200 rounded-xl px-4 focus:outline-none focus:border-zinc-900"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Notas</label>
+                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{t.notes}</label>
                   <textarea rows={3} value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-zinc-900 resize-none" />
                 </div>
               </form>
@@ -774,14 +808,14 @@ export default function App() {
       <div className="hidden print:block p-10 bg-white text-zinc-900 text-[11px] leading-snug">
         <div className="max-w-4xl mx-auto">
           <header className="mb-6 pb-3 border-b border-zinc-200">
-            <h1 className="text-2xl font-semibold tracking-wide text-zinc-800">Memoria — Legado Digital</h1>
-            <p className="text-[9px] text-zinc-500 mt-1">Documento confidencial. Conserva en un lugar seguro.</p>
+            <h1 className="text-2xl font-semibold tracking-wide text-zinc-800">{t.printTitle}</h1>
+            <p className="text-[9px] text-zinc-500 mt-1">{t.printConfidential}</p>
           </header>
 
           <section className="mb-6">
-            <h2 className="text-[10px] font-semibold uppercase tracking-[0.3em] text-zinc-500 mb-2">Nota general</h2>
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.3em] text-zinc-500 mb-2">{t.printGeneralNote}</h2>
             <div className="border border-zinc-200 rounded-lg p-3 whitespace-pre-wrap bg-zinc-50 text-[11px] leading-snug">
-              {legacyNote.trim() ? legacyNote : 'Sin nota registrada.'}
+              {legacyNote.trim() ? legacyNote : t.printNoNote}
             </div>
           </section>
 
@@ -790,7 +824,9 @@ export default function App() {
             if (catEntries.length === 0) return null;
             return (
               <section key={cat} className="mb-8 break-inside-avoid">
-                <h2 className="text-[9px] font-semibold uppercase tracking-[0.35em] text-zinc-500 mb-2">{cat}</h2>
+                <h2 className="text-[9px] font-semibold uppercase tracking-[0.35em] text-zinc-500 mb-2">
+                  {t.categories[cat as keyof typeof t.categories] || cat}
+                </h2>
                 <div className="space-y-3">
                   {catEntries.map(entry => {
                     const Icon = ICON_MAP[entry.iconName] || Lock;
@@ -807,12 +843,14 @@ export default function App() {
                           </div>
                           <div>
                             <h3 className="text-[12px] font-semibold text-zinc-800">{entry.title}</h3>
-                            <p className="text-[9px] uppercase tracking-[0.3em] text-zinc-400">{entry.category}</p>
+                            <p className="text-[9px] uppercase tracking-[0.3em] text-zinc-400">
+                              {t.categories[entry.category as keyof typeof t.categories] || entry.category}
+                            </p>
                           </div>
                         </header>
                         {route && (
                           <div className="mb-1">
-                            <span className="font-semibold text-zinc-600">Ruta:</span>{' '}
+                            <span className="font-semibold text-zinc-600">{t.route}:</span>{' '}
                             <span className="text-zinc-700 break-all">{route}</span>
                           </div>
                         )}
@@ -820,13 +858,13 @@ export default function App() {
                           <div className="flex justify-between gap-6 mb-1">
                             {username && (
                               <div>
-                                <span className="font-semibold text-zinc-600">Usuario:</span>{' '}
+                                <span className="font-semibold text-zinc-600">{t.username}:</span>{' '}
                                 <span className="text-zinc-700">{username}</span>
                               </div>
                             )}
                             {password && (
                               <div>
-                                <span className="font-semibold text-zinc-600">Contraseña:</span>{' '}
+                                <span className="font-semibold text-zinc-600">{t.password}:</span>{' '}
                                 <span className="font-mono text-[11px] text-zinc-800">{password}</span>
                               </div>
                             )}
@@ -834,7 +872,7 @@ export default function App() {
                         )}
                         {notes && (
                           <div>
-                            <span className="block font-semibold text-zinc-600 mb-1">Notas:</span>
+                            <span className="block font-semibold text-zinc-600 mb-1">{t.notes}:</span>
                             <div className="text-zinc-700 whitespace-pre-wrap">{notes}</div>
                           </div>
                         )}
